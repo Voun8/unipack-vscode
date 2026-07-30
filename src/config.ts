@@ -16,7 +16,9 @@ export function configValues() {
     hbuilderxPaths: c.get<string[]>('hbuilderxPaths') || [],
     projectDir: c.get<string>('projectDir') || '',
     vueVersion: c.get<string>('vueVersion') || 'auto',
-    appPlatformName: c.get<string>('appPlatformName') || 'auto'
+    appPlatformName: c.get<string>('appPlatformName') || 'auto',
+    cleanDistBeforeBuild: c.get<boolean>('cleanDistBeforeBuild', false),
+    fastMinify: c.get<boolean>('fastMinify', false)
   };
 }
 

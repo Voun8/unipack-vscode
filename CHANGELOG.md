@@ -4,6 +4,19 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
 
+## [0.3.0] - 2026-07-30
+
+### 新增
+
+- 发行打包压缩提速（`hbxPack.fastMinify`，默认关）：启动编译进程时预加载钩子脚本（`node --require`），JS 压缩改用 HBuilderX 自带的 esbuild 替换默认单线程 terser。实测（vue2、296 个页面的真实项目）：H5 发行 63.9s → 26.4s（约 2.4 倍），App 资源 35.6s → 25.5s；产物大小相当。
+  - 仅在编译进程内存中生效，不修改 HBuilderX 安装目录与用户项目文件。
+  - 逐文件先按 ES5 目标压缩，文件本身含 ES6 语法时退回原语法级别，兼容性与 terser 直通行为一致；单文件压缩失败保留未压缩原样，不中断构建。
+  - esbuild 缺失（老版 HBuilderX 无 `uniapp-cli-vite`）或要求生成 sourcemap 时，自动退回 terser 多进程方案。
+  - vue3（vite）：发行 minify 由 terser 换为 esbuild；项目 vite.config 显式配置过 `minify` 时不干预。
+- 发行打包前清空 dist（`hbxPack.cleanDistBeforeBuild`，默认关）：H5 / App / 微信小程序发行构建启动前整体删除项目 `dist`，避免旧产物残留；调试 H5 与打包 wgt（以 dist 内 App 资源为输入）不受影响。
+- 打包结束后输出面板显示打包用时（`[HBX] 打包用时: …`），成功失败均输出。
+- 侧边栏「配置」区新增「发行打包前删除 dist」「压缩提速（发行）」两个开关，均默认关闭、不改变既有打包行为，按项目（工作区）保存。
+
 ## [0.2.0] - 2026-07-08
 
 ### 新增

@@ -172,6 +172,22 @@
     background: var(--vscode-input-background);
     font: inherit;
   }
+  .field .check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--vscode-foreground);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .field input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--vscode-button-background);
+  }
   .save {
     justify-content: center;
     min-height: 34px;
@@ -271,6 +287,18 @@
           <label for="appPlatformName">App 平台标识</label>
           <input id="appPlatformName" placeholder="auto">
         </div>
+        <div class="field">
+          <label class="check" for="cleanDistBeforeBuild">
+            <input type="checkbox" id="cleanDistBeforeBuild">
+            <span>发行打包前删除 dist</span>
+          </label>
+        </div>
+        <div class="field">
+          <label class="check" for="fastMinify">
+            <input type="checkbox" id="fastMinify">
+            <span>压缩提速(发行)</span>
+          </label>
+        </div>
         <button class="action primary save" id="saveCfg">
           <span class="action-text"><strong>保存配置</strong></span>
         </button>
@@ -309,7 +337,9 @@
       hbuilderxPath: document.getElementById('hbuilderxPath').value,
       projectDir: document.getElementById('projectDir').value,
       vueVersion: document.getElementById('vueVersion').value,
-      appPlatformName: document.getElementById('appPlatformName').value
+      appPlatformName: document.getElementById('appPlatformName').value,
+      cleanDistBeforeBuild: document.getElementById('cleanDistBeforeBuild').checked,
+      fastMinify: document.getElementById('fastMinify').checked
     }});
   });
   window.addEventListener('message', function (e) {
@@ -327,6 +357,8 @@
       document.getElementById('projectDir').value = v.projectDir || '';
       document.getElementById('vueVersion').value = v.vueVersion || 'auto';
       document.getElementById('appPlatformName').value = v.appPlatformName || 'auto';
+      document.getElementById('cleanDistBeforeBuild').checked = v.cleanDistBeforeBuild === true;
+      document.getElementById('fastMinify').checked = v.fastMinify === true;
     } else if (m.type === 'status') {
       document.getElementById('status').textContent = m.text || '';
     }

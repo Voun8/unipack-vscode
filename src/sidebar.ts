@@ -31,6 +31,8 @@ async function saveConfigFromView(values: any): Promise<void> {
   await c.update('projectDir', (values.projectDir || '').trim(), target);
   await c.update('vueVersion', values.vueVersion || 'auto', target);
   await c.update('appPlatformName', (values.appPlatformName || '').trim() || 'auto', target);
+  await c.update('cleanDistBeforeBuild', !!values.cleanDistBeforeBuild, target);
+  await c.update('fastMinify', !!values.fastMinify, target);
   postStatus('配置已保存');
 }
 

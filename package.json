@@ -2,7 +2,7 @@
   "name": "unipack-vscode",
   "displayName": "UniPack VSCode",
   "description": "Build uni-app via HBuilderX bundled compiler from a VSCode sidebar.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "unipack-vscode",
   "author": "morty",
   "license": "MIT",
@@ -55,6 +55,8 @@
         "hbxPack.nodeMemoryMB": { "type": "number", "default": 4096, "description": "compile memory limit (MB)" },
         "hbxPack.vueVersion": { "type": "string", "enum": ["auto", "2", "3"], "default": "auto", "description": "compiler: auto / 2 / 3" },
         "hbxPack.appPlatformName": { "type": "string", "default": "auto", "description": "app platform id; auto = app-plus / app" },
+        "hbxPack.cleanDistBeforeBuild": { "type": "boolean", "default": false, "description": "delete the whole dist dir before each release build (H5 / App / mp-weixin); wgt pack and H5 debug never clean" },
+        "hbxPack.fastMinify": { "type": "boolean", "default": false, "description": "speed up release minification with the esbuild bundled in HBuilderX (vue2: replaces terser in webpack, falls back to parallel terser if esbuild missing or sourcemap requested; vue3: sets vite minify to esbuild unless project config sets minify); off (default) = HBuilderX single-thread terser" },
         "hbxPack.extraEnv": { "type": "object", "default": {}, "description": "extra compile env vars" }
       }
     },

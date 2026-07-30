@@ -58,13 +58,20 @@ export function buildSpec(platform: string, mode: string | undefined, ctx: Ctx):
     env[k] = String(extra[k]);
   }
 
+  // 发行构建预加载 fast-minify 钩子,把压缩阶段改多核(vue2 terser 并行 / vue3 esbuild);
+  // 只加编译进程参数,不改用户项目文件
+  const nodeArgs = ['--max-old-space-size=' + mem, '--no-warnings'];
+  if (isProd && cfg().get<boolean>('fastMinify', false)) {
+    nodeArgs.push('--require', path.join(__dirname, '..', 'hook', 'fast-minify.js'));
+  }
+
   let cwd: string;
   let entry: string;
   let args: string[];
   if (vueVersion === '3') {
     cwd = path.join(pluginsDir, 'uniapp-cli-vite');
     entry = path.join(cwd, 'node_modules', '@dcloudio', 'vite-plugin-uni', 'bin', 'uni.js');
-    args = ['--max-old-space-size=' + mem, '--no-warnings', entry];
+    args = [...nodeArgs, entry];
     if (isProd) {
       args.push('build');
     }
@@ -72,7 +79,7 @@ export function buildSpec(platform: string, mode: string | undefined, ctx: Ctx):
   } else {
     cwd = path.join(pluginsDir, 'uniapp-cli');
     entry = path.join(cwd, 'bin', 'uniapp-cli.js');
-    args = ['--max-old-space-size=' + mem, '--no-warnings', entry];
+    args = [...nodeArgs, entry];
   }
 
   return {
@@ -83,6 +90,20 @@ export function buildSpec(platform: string, mode: string | undefined, ctx: Ctx):
     env: Object.assign({}, process.env, env) as { [key: string]: string },
     outDir
   };
+}
+
+// 发行打包前整体清空 dist,保证产物无旧文件残留;是否清由 cleanDistBeforeBuild 配置(默认清)。
+// 调试(dev server)与打包 wgt(以 dist 内 App 资源为输入)始终不清
+function removeDist(projectDir: string): void {
+  const dir = path.join(projectDir, 'dist');
+  try {
+    if (fs.existsSync(dir)) {
+      fs.rmSync(dir, { recursive: true, force: true });
+      out().appendLine('[HBX] 已删除 dist: ' + dir);
+    }
+  } catch (e: any) {
+    out().appendLine('[HBX] 删除 dist 失败(' + dir + '): ' + e.message);
+  }
 }
 
 function automatorDirOf(outDir: string): string {
@@ -134,6 +155,14 @@ export function prepare(platform: string, mode: string, friendlyName: string): {
   return { ctx, spec };
 }
 
+function formatDuration(ms: number): string {
+  const totalSec = Math.round(ms / 1000);
+  if (totalSec < 60) {
+    return (ms / 1000).toFixed(1) + ' 秒';
+  }
+  return Math.floor(totalSec / 60) + ' 分 ' + (totalSec % 60) + ' 秒';
+}
+
 // ---------- 命令:发行构建(带进度) ----------
 
 export function runBuild(platform: string, mode: string, friendlyName: string): void {
@@ -141,7 +170,10 @@ export function runBuild(platform: string, mode: string, friendlyName: string): 
   if (!prep) {
     return;
   }
-  const { spec } = prep;
+  const { ctx, spec } = prep;
+  if (cfg().get<boolean>('cleanDistBeforeBuild', false)) {
+    removeDist(ctx.projectDir);
+  }
   out().show(true);
 
   vscode.window.withProgress({
@@ -152,6 +184,7 @@ export function runBuild(platform: string, mode: string, friendlyName: string): 
     return new Promise<void>((resolve) => {
       progress.report({ message: '正在启动编译...' });
       postStatus(friendlyName + '\n正在启动编译...');
+      const startedAt = Date.now();
       const child = spawn(spec.program, spec.args, { cwd: spec.cwd, env: spec.env, windowsHide: true });
 
       token.onCancellationRequested(() => {
@@ -183,9 +216,11 @@ export function runBuild(platform: string, mode: string, friendlyName: string): 
         resolve();
       });
       child.on('close', (code) => {
+        const elapsed = formatDuration(Date.now() - startedAt);
         out().appendLine('');
         out().appendLine('[HBX] 进程结束,code=' + code);
         removeAutomator(spec.outDir);
+        out().appendLine('[HBX] 打包用时: ' + elapsed);
         if (code === 0) {
           out().appendLine('[HBX] 完成 -> ' + spec.outDir);
           progress.report({ message: '完成' });

@@ -66,6 +66,14 @@ code --install-extension unipack-vscode-0.1.0.vsix
 1. 通过 `HBX: Set HBuilderX Path` 命令「添加新版本路径」，或在设置里编辑 `hbxPack.hbuilderxPaths`（全局列表）。
 2. 每个项目在侧边栏「HBuilderX 路径」下拉选择自己的版本（保存到工作区配置），互不影响。
 
+### 打包提速与产物清理
+
+- **压缩提速**（`hbxPack.fastMinify`，默认关）：发行打包启动编译进程时预加载钩子脚本（`node --require`），把 JS 压缩从 HBuilderX 默认的单线程 terser 换成其自带的 esbuild。只在编译进程内存中生效，不修改 HBuilderX 安装目录，也不修改你的项目文件。实测（vue2、296 个页面的真实项目）：H5 发行 63.9s → 26.4s，App 资源 35.6s → 25.5s；产物大小相当，语法级别与原压缩行为一致。esbuild 缺失（老版 HBuilderX）或要求生成 sourcemap 时自动退回 terser 多进程。
+- **打包前清空 dist**（`hbxPack.cleanDistBeforeBuild`，默认关）：H5 / App / 微信小程序发行构建启动前整体删除项目 `dist`，保证产物无旧文件残留。
+- **打包用时**：每次发行打包结束后，输出面板显示 `[HBX] 打包用时: …`。
+
+两项均默认关闭、不改变既有打包行为，需要时在侧边栏「配置」区勾选启用，按项目（工作区）保存。
+
 ## 配置项（settings.json）
 
 | 配置 | 默认 | 说明 |
@@ -75,6 +83,8 @@ code --install-extension unipack-vscode-0.1.0.vsix
 | `hbxPack.projectDir` | 空 | 项目根目录；留空用当前工作区 |
 | `hbxPack.vueVersion` | `auto` | `auto` / `2` / `3`，强制编译器 |
 | `hbxPack.appPlatformName` | `auto` | App 平台标识，auto 按 vue 版本取 `app-plus` / `app` |
+| `hbxPack.cleanDistBeforeBuild` | `false` | 发行打包（H5 / App / 微信小程序）前整体删除 `dist`；调试 H5 与打包 wgt 不受影响 |
+| `hbxPack.fastMinify` | `false` | 发行打包压缩提速：向编译进程预加载钩子（`node --require`），JS 压缩改用 HBuilderX 自带的 esbuild（实测比单线程 terser 快约 50 倍，产物大小相当）。vue2 在 webpack 内替换 terser，esbuild 缺失或要求 sourcemap 时退回多进程 terser；vue3 将 vite 的 minify 换为 esbuild，项目 vite.config 显式配置 minify 时不干预。默认关闭，即 HBuilderX 原始单线程 terser 行为 |
 | `hbxPack.nodeMemoryMB` | `4096` | 编译进程内存上限（MB） |
 | `hbxPack.extraEnv` | `{}` | 追加 / 覆盖编译环境变量 |
 
